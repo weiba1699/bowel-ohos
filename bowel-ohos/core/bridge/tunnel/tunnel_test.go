@@ -1,6 +1,7 @@
 package tunnel
 
 import (
+	"context"
 	"encoding/json"
 	"net"
 	"os"
@@ -96,6 +97,28 @@ func saveStopState(t *testing.T) {
 		mt.UpdateProxies(proxies, providers)
 		mt.UpdateRules(rules, nil, ruleProviders)
 	})
+}
+
+func TestCoreAPIReachableUsesUnixSocket(t *testing.T) {
+	dir := t.TempDir()
+	listener, err := net.Listen("unix", filepath.Join(dir, SocketName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/version" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(`{"version":"test"}`))
+	})}
+	go func() { _ = server.Serve(listener) }()
+	defer server.Close()
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	if !coreAPIReachable(ctx, dir) {
+		t.Fatal("local unix controller was not treated as reachable")
+	}
 }
 
 func TestPlaneFinalAfterTunnelStop(t *testing.T) {

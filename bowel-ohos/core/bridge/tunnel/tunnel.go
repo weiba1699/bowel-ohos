@@ -135,6 +135,14 @@ func Start(dir string, fd int32, memLimitMB int32) error {
 func PlaneCall(method, payload string) string { return plane.Call(method, payload) }
 
 func coreAPIReachable(ctx context.Context, dir string) bool {
+	// HarmonyOS policy routing puts this process's unbound TCP back into the
+	// TUN once the VPN is up, including dials to 127.0.0.1:19090. Probe the
+	// private Unix socket first, the same channel the app controller prefers.
+	unix := mihomo.NewUnix(filepath.Join(dir, SocketName))
+	defer unix.CloseIdleConnections()
+	if version, err := unix.Version(ctx); err == nil && version.Version != "" {
+		return true
+	}
 	key, err := localapi.Secret(dir)
 	if err != nil {
 		return false

@@ -4,6 +4,12 @@ Bowel 的鸿蒙（OpenHarmony / HarmonyOS）移植工程：保留 Bowel 的 Flut
 
 上游：Bowel / mihomo `v1.19.33` 源码快照（`bowel-ohos/upstream/`），参考 [21stware/bowel](https://github.com/21stware/bowel) 与 [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo)。
 
+## 下载与版本
+
+- 最新未签名安装包和更新说明见 [Releases](https://github.com/weiba1699/bowel-ohos/releases)。
+- 版本号以安装包内 `ohos/AppScope/app.json5` 的 `versionName` / `versionCode` 为准；当前 `versionName=1.0.0`、`versionCode=1000000`，`fix` 编号仅用于区分同一版本号下的构建。
+- 历史更新记录见 [CHANGELOG.md](CHANGELOG.md)。
+
 ## 目录
 
 - `bowel-ohos/`：A 线鸿蒙工程
