@@ -1,0 +1,27 @@
+# Build outputs and local caches (repository layout)
+bowel-ohos/build/
+bowel-ohos/.dart_tool/
+bowel-ohos/.gocache/
+bowel-ohos/.hvigor/
+bowel-ohos/.idea/
+bowel-ohos/*.iml
+bowel-ohos/*.log
+bowel-ohos/core/build/
+bowel-ohos/ohos/.hvigor/
+bowel-ohos/ohos/node_modules/
+bowel-ohos/ohos/oh_modules/
+bowel-ohos/ohos/entry/build/
+bowel-ohos/ohos/entry/oh_modules/
+bowel-ohos/ohos/entry/.cxx/
+bowel-ohos/ohos/entry/libs/
+bowel-ohos/ohos/local.properties
+bowel-ohos/ohos/oh-package-lock.json5
+bowel-ohos/ohos/package-lock.json
+bowel-ohos/ohos/package.json
+bowel-ohos/ohos/entry/src/main/resources/rawfile/flutter_assets/
+bowel-ohos/ohos/entry/src/main/resources/rawfile/diagnostic-build.json
+bowel-ohos/ohos/AppScope/_probe.txt
+bowel-datahealth/.gocache/
+__pycache__/
+*.pyc
+*.log

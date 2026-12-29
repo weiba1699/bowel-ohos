@@ -1,0 +1,241 @@
+--- a/bridge.go
++++ b/bridge.go
+@@ -12,6 +12,7 @@
+ 	"fmt"
+ 	"log"
+ 	"maps"
++	"net"
+ 	"os"
+ 	"path/filepath"
+ 	"runtime"
+@@ -44,6 +45,13 @@
+ }
+ 
+ const socketName = "c.sock"
++
++// tcpController is where the core also serves its REST API (the same
++// address tunnel.Start puts into the config). HarmonyOS runs the VPN
++// extension and the app in different processes; the app's dial of the
++// extension's unix socket can fail, and then every call through it
++// fails quietly: no nodes, no connections, no log, while traffic flows.
++const tcpController = "127.0.0.1:19090"
+ 
+ // tunFDFile holds the number of the running core's TUN descriptor.
+ const tunFDFile = "tun.fd"
+@@ -221,8 +229,24 @@
+ 	x.push()
+ }
+ 
++// controlClient picks the channel to the core: the unix socket in the app's
++// folder when it answers, else the API the core also serves on loopback.
++// Which one it took goes to control.txt, for the app's self check.
++func (x *bridge) controlClient() *mihomo.Client {
++	uni := mihomo.NewUnix(filepath.Join(x.dir, socketName))
++	ctx, cancel := context.WithTimeout(context.Background(), 1500*time.Millisecond)
++	_, err := uni.Version(ctx)
++	cancel()
++	chosen, client := "unix", uni
++	if err != nil {
++		chosen, client = "tcp", mihomo.NewTCP(tcpController, "")
++	}
++	_ = os.WriteFile(filepath.Join(x.dir, "control.txt"), []byte(chosen+"\n"), 0o600)
++	return client
++}
++
+ func (x *bridge) connect() {
+-	c := mihomo.NewUnix(filepath.Join(x.dir, socketName))
++	c := x.controlClient()
+ 	ctx, cancel := context.WithCancel(context.Background())
+ 	x.mu.Lock()
+ 	x.client, x.cancel = c, cancel
+@@ -1151,6 +1175,60 @@
+ 	if err := yaml.Unmarshal(raw, &cfg); err != nil {
+ 		return nil, err
+ 	}
++	if opts.Interface == "" {
++		// 拿不到物理网卡名时（刚切网、或默认网络已经是 vpn-tun）不能一个都不绑：
++		// HarmonyOS 的策略路由会把核心自己的 socket 再抓回 TUN，DIRECT 直接成环，
++		// 现象就是国内直连转圈到超时。让核心自己挑默认出口。
++		cfg["auto-detect-interface"] = true
++	}
++	// 订阅商把「剩余流量 / 套餐到期」这类信息也塞成 proxies，选中它们等于把
++	// 出口钉在一台只应答计费的服务器上（实测 279ms 且半数站点直接报错）。
++	// 配置层一并不再收录，分组引用同步摘掉。
++	if ps, ok := cfg["proxies"].([]any); ok {
++		kept := ps[:0]
++		for _, it := range ps {
++			n, _ := it.(map[string]any)
++			name, _ := n["name"].(string)
++			if infoNode(name) {
++				continue
++			}
++			kept = append(kept, it)
++		}
++		cfg["proxies"] = kept
++	}
++	if gs, ok := cfg["proxy-groups"].([]any); ok {
++		for _, gi := range gs {
++			g, _ := gi.(map[string]any)
++			list, ok := g["proxies"].([]any)
++			if !ok {
++				continue
++			}
++			kept := make([]any, 0, len(list))
++			for _, item := range list {
++				name, _ := item.(string)
++				if !infoNode(name) {
++					kept = append(kept, item)
++				}
++			}
++			if len(kept) == 0 {
++				kept = []any{"DIRECT"}
++			}
++			g["proxies"] = kept
++		}
++	}
++	// 国内兜底：geosite:cn 收不全国内域名，漏掉的会落到最后那条 Match →
++	// 默认出口（实测 113–128ms；直连只要 12–19ms）。补一条会解析域名的
++	// GEOIP,CN，让解析到国内地址的连接也能直连。
++	if rs, ok := cfg["rules"].([]any); ok {
++		for i, r := range rs {
++			line, _ := r.(string)
++			if strings.Contains(strings.ToLower(line), "geosite,cn") {
++				rs = append(rs[:i+1], append([]any{"GEOIP,CN,DIRECT"}, rs[i+1:]...)...)
++				cfg["rules"] = rs
++				break
++			}
++		}
++	}
+ 	tun := cfg["tun"].(map[string]any)
+ 	// mips, not gvisor: both mihomo builds that work on HarmonyOS
+ 	// (Bettbox's default and TunBox's embedded template) run the mips
+@@ -1158,6 +1236,12 @@
+ 	// HarmonyOS's vNIC it starts without error while reading nothing.
+ 	tun["stack"], tun["mtu"] = "mips", 1500
+ 	tun["auto-route"], tun["auto-detect-interface"], tun["strict-route"] = false, false, false
++	// The API on loopback as well, unless the user's config names its own:
++	// it is the channel the app falls back to when the unix socket in this
++	// folder is out of the app's reach.
++	if _, own := cfg["external-controller"]; !own {
++		cfg["external-controller"] = tcpController
++	}
+ 	// 172.19.0.0/30: the subnet NekoBox's and TunBox's HarmonyOS builds
+ 	// use. It must not overlap the fake-ip pool (198.18.0.1/16): with the
+ 	// tunnel's own address inside the pool, the DNS address and the fake
+@@ -1183,6 +1267,27 @@
+ 	if runtime.GOOS == "ios" {
+ 		// The extension has little memory; the rule data ships with the app.
+ 		cfg["geo-auto-update"] = false
++	}
++	// 国内域名用网络自己的解析器：默认 nameserver 是 DoH，请求本身要走默认
++	// 出站（通常是节点），每个国内站点的首个解析都绕一圈海外，表现为直连
++	// 极慢、页面卡在握手。本地 DNS 由 setLocalDNS 推进来，拿不到就维持原样。
++	if dns, ok := cfg["dns"].(map[string]any); ok {
++		if servers := x.localDNSServers(); len(servers) > 0 {
++			policy, _ := dns["nameserver-policy"].(map[string]any)
++			if policy == nil {
++				policy = map[string]any{}
++			}
++			added := 0
++			for _, pattern := range []string{"geosite:cn", "geosite:private"} {
++				if _, taken := policy[pattern]; !taken {
++					policy[pattern] = servers
++					added++
++				}
++			}
++			if added > 0 {
++				dns["nameserver-policy"] = policy
++			}
++		}
+ 	}
+ 	// One line the phone's log can be read by: with no device attached this
+ 	// is what tells a mis-set DNS or a missing route from a core that never
+@@ -1457,13 +1562,35 @@
+ 	return c.CloseConnection(ctx, id)
+ }
+ 
++// ruleKindOf names the kind of rule a connection's target becomes.
++//
++// The activity page hands over whatever the connection went to: a domain for
++// most of them, a bare address for apps that dial IPs themselves. A suffix
++// rule never matches an address, so "add this connection's rule" looked like
++// it did nothing for those; an address goes in as one instead.
++func ruleKindOf(host string) string {
++	s := strings.TrimSpace(host)
++	if s == "" {
++		return routes.KindSuffix
++	}
++	if net.ParseIP(s) != nil {
++		return routes.KindIP
++	}
++	if strings.Contains(s, "/") {
++		if _, _, err := net.ParseCIDR(s); err == nil {
++			return routes.KindIP
++		}
++	}
++	return routes.KindSuffix
++}
++
+ // addRule sends a domain and everything under it to a route, ahead of the
+ // template's rules, and closes what it matches that goes elsewhere.
+ func (x *bridge) addRule(ctx context.Context, host, routeID string) error {
+ 	if err := x.rulesEditable(); err != nil {
+ 		return err
+ 	}
+-	r, err := routes.ParseRule(routes.KindSuffix, host, routeID)
++	r, err := routes.ParseRule(ruleKindOf(host), host, routeID)
+ 	if err != nil {
+ 		return err
+ 	}
+--- a/routing.go
++++ b/routing.go
+@@ -337,6 +337,9 @@
+ 		}
+ 		out.Providers = append(out.Providers, providerPick{p.ID, p.Name})
+ 		for _, n := range fullNames(x.store.Names(p.ID), p.ID) {
++			if infoNode(display(n)) {
++				continue
++			}
+ 			pl := placeOf(n)
+ 			tests, others := rd.tests(n, px[n])
+ 			d := -1
+--- a/view.go
++++ b/view.go
+@@ -249,6 +249,17 @@
+ 		if len(names) == 0 {
+ 			names = fullNames(x.store.Names(p.ID), p.ID)
+ 		}
++		// 流量/到期这类条目是订阅商塞进来的占位，不是线路：不进列表，也就
++		// 不会被选成出口。
++		if len(names) > 0 {
++			offered := make([]string, 0, len(names))
++			for _, n := range names {
++				if !infoNode(display(n)) {
++					offered = append(offered, n)
++				}
++			}
++			names = offered
++		}
+ 		pv := providerData{ID: p.ID, Name: p.Name, Kind: string(p.Kind), Nodes: len(names), Error: p.Error, Updated: p.UpdatedAt.UnixMilli(),
+ 			Enabled: p.Enabled, AutoUpdate: p.AutoUpdate, Source: maskSource(p), UsedBy: used[p.ID], Hidden: p.Hidden, Routing: x.providerRouting(p, st.ImportedRouting)}
+ 		broken := false
+@@ -528,6 +539,19 @@
+ 	return id
+ }
+ 
++// infoNode reports a Provider row that is not a node at all. Airports ship
++// their quota and expiry as fake proxies ("剩余流量：50 GB", "套餐到期：…"),
++// and picking one sends every default connection to a server that only answers
++// for billing — the tunnel looks up but nothing moves.
++func infoNode(name string) bool {
++	for _, kw := range []string{"剩余流量", "套餐到期", "距离下次重置", "下次重置", "有效期", "到期时间", "官网"} {
++		if strings.Contains(name, kw) {
++			return true
++		}
++	}
++	return false
++}
++
+ func nodeView(name, provider string, p mihomo.Proxy, rd reading) nodeData {
+ 	n := nodeData{Name: name, Display: geo.Visible(display(name)), Provider: provider, Type: p.Type, Where: placeOf(name), Source: "按名称"}
+ 	if n.Where.City == "" && n.Where.Country == "" {

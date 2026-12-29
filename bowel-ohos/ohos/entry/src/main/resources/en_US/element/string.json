@@ -1,0 +1,40 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "module description"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "description"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Bowel"
+    },
+    {
+      "name": "TempAbility_desc",
+      "value": "Keep the VPN tunnel alive in the background"
+    },
+    {
+      "name": "TempAbility_label",
+      "value": "Bowel"
+    },
+    {
+      "name": "form_desc",
+      "value": "Background VPN"
+    },
+    {
+      "name": "form_optional_desc",
+      "value": "Add the card to your home screen so it can take over background keepalive when you swipe the app away. Without it, the VPN may stop with the app."
+    },
+    {
+      "name": "pasteboard_permission_reason",
+      "value": "Read the clipboard so a subscription or node link can be pasted"
+    },
+    {
+      "name": "camera_permission_reason",
+      "value": "Scan QR codes for subscription and node links"
+    }
+  ]
+}

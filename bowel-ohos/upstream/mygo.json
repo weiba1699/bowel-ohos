@@ -1,0 +1,22 @@
+{
+  "name": "bowel",
+  "identifier": "dev.moho.app",
+  "version": "0.4.13",
+  "out": "build",
+  "urlSchemes": ["bowel"],
+  "updates": {
+    "publicKey": "swwtdEhMxc+h4Tt910EY87sEMQu3Oe3I+ZFScLiu4dE=",
+    "github": "21stware/bowel"
+  },
+  "linux": {
+    "comment": "A desktop client for mihomo"
+  },
+  "macos": {
+    "icon": "assets/icon/AppIcon.icon",
+    "signingIdentity": "Developer ID Application: Cheng Aobo (R54TY86R4C)",
+    "entitlements": "entitlements.plist",
+    "infoPlist": {
+      "NSCameraUsageDescription": "bowel 用摄像头扫描订阅或节点的二维码。"
+    }
+  }
+}

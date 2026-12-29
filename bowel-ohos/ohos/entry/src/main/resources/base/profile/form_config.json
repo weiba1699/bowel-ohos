@@ -1,0 +1,27 @@
+{
+  "forms": [
+    {
+      "name": "BowelCard",
+      "displayName": "$string:form_desc",
+      "description": "$string:form_optional_desc",
+      "isDefault": true,
+      "uiSyntax": "arkts",
+      "src": "./ets/widget/BowelCard.ets",
+      "window": {
+        "designWidth": 148,
+        "autoDesignWidth": true
+      },
+      "colorMode": "auto",
+      "fontScaleFollowSystem": false,
+      "isDynamic": true,
+      "updateEnabled": false,
+      "defaultDimension": "1*2",
+      "supportDimensions": [
+        "1*2"
+      ],
+      "previewImages": [
+        "$media:card_preview_1x2"
+      ]
+    }
+  ]
+}

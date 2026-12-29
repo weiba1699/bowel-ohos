@@ -1,0 +1,182 @@
+{
+  "module": {
+    "name": "entry",
+    "type": "entry",
+    "description": "$string:module_desc",
+    "mainElement": "EntryAbility",
+    "deviceTypes": [
+      "phone",
+      "tablet",
+      "2in1"
+    ],
+    "deliveryWithInstall": true,
+    "installationFree": false,
+    "compressNativeLibs": true,
+    "pages": "$profile:main_pages",
+    "abilities": [
+      {
+        "name": "EntryAbility",
+        "srcEntry": "./ets/entryability/EntryAbility.ets",
+        "description": "$string:EntryAbility_desc",
+        "icon": "$media:icon",
+        "label": "$string:EntryAbility_label",
+        "startWindowIcon": "$media:icon",
+        "startWindowBackground": "$color:start_window_background",
+        "exported": true,
+        // 长时任务只覆盖「VPN 运行期间的进程存活」：隧道仍由 type:vpn 的扩展
+        // 持有，这里申请一条 taskKeeping 计算任务。A11/1.0.9 使用的是该模式；
+        // 改回 dataTransfer 会让 MODE_TASK_KEEPING 申请失败并丢掉保活。
+        "backgroundModes": [
+          "taskKeeping"
+        ],
+        "skills": [
+          {
+            "entities": [
+              "entity.system.home"
+            ],
+            "actions": [
+              "action.system.home"
+            ]
+          },
+          {
+            "entities": [
+              "entity.system.browsable"
+            ],
+            "actions": [
+              "ohos.want.action.viewData"
+            ],
+            "uris": [
+              {
+                "scheme": "bowel"
+              },
+              {
+                "scheme": "clash"
+              },
+              {
+                "scheme": "clashx"
+              },
+              {
+                "scheme": "clash-meta"
+              },
+              {
+                "scheme": "mihomo"
+              },
+              {
+                "scheme": "stash"
+              },
+              {
+                "scheme": "clashmi"
+              },
+              {
+                "scheme": "flclash"
+              },
+              {
+                "scheme": "sub"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "TempAbility",
+        "srcEntry": "./ets/entryability/TempAbility.ets",
+        "description": "$string:TempAbility_desc",
+        "label": "$string:TempAbility_label",
+        "startWindowIcon": "$media:temp_icon",
+        "startWindowBackground": "$color:temp_window_background",
+        "exported": false,
+        // 卡片 call 与后台 call 共用单例。驻留由长时任务负责；影子入口只走
+        // startAbilityByCall，不通过普通 startAbility 创建前台任务。
+        "launchType": "singleton",
+        "removeMissionAfterTerminate": true,
+        "excludeFromMissions": true,
+        // 卡片 call 与常驻看门狗共用这个能力；看门狗持有长时任务时不退出。
+        "backgroundModes": [
+          "taskKeeping"
+        ]
+      }
+    ],
+    "extensionAbilities": [
+      {
+        "name": "BowelVpnAbility",
+        "srcEntry": "./ets/vpnability/BowelVpnAbility.ets",
+        "type": "vpn",
+        // 不要配 extensionProcessMode：VPN 扩展由系统放在独立进程
+        // com.oboo.bowel.ohos:vpn，该字段只对状态栏扩展生效。
+        "description": "$string:EntryAbility_desc",
+        "icon": "$media:icon",
+        "label": "$string:EntryAbility_label"
+      },
+      {
+        "name": "BowelFormAbility",
+        "srcEntry": "./ets/form/BowelFormAbility.ets",
+        "type": "form",
+        "description": "$string:form_desc",
+        "icon": "$media:icon",
+        "label": "$string:form_desc",
+        "metadata": [
+          {
+            "name": "ohos.extension.form",
+            "resource": "$profile:form_config"
+          }
+        ]
+      }
+    ],
+    "requestPermissions": [
+      {
+        "name": "ohos.permission.INTERNET"
+      },
+      {
+        // 分应用代理的应用清单：getInstalledBundleList 需要该权限（normal 级，
+        // 安装即授予，不弹窗），否则「不走 Bowel 的 App」只能手输包名。
+        "name": "ohos.permission.GET_BUNDLE_INFO"
+      },
+      {
+        // 系统「选择应用」面板（防诈选择器）。system_basic 级，必须在签名
+        // Profile 里带 USE_FRAUD_APP_PICKER 的 ACL 才会被授予；没有时调用
+        // 返回 201，界面自动提示改用包名或剪贴板导入。
+        "name": "ohos.permission.USE_FRAUD_APP_PICKER"
+      },
+      {
+        // 读取当前物理网络的地址/网关/DNS，下发给 Go 核心。
+        "name": "ohos.permission.GET_NETWORK_INFO"
+      },
+      {
+        // 剪贴板读取为受限 user_grant 权限（API 12+ 管控）：Flutter 自绘控件无法
+        // 集成系统粘贴控件。必须使用包含该权限 ACL 的签名 Profile，否则安装失败。
+        "name": "ohos.permission.READ_PASTEBOARD",
+        "reason": "$string:pasteboard_permission_reason",
+        "usedScene": {
+          "abilities": [
+            "EntryAbility"
+          ],
+          "when": "inuse"
+        }
+      },
+      {
+        "name": "ohos.permission.CAMERA",
+        "reason": "$string:camera_permission_reason",
+        "usedScene": {
+          "abilities": [
+            "EntryAbility"
+          ],
+          "when": "inuse"
+        }
+      },
+      {
+        // 触感反馈（HapticFeedback → @ohos.vibrator），normal 级权限，安装即授予。
+        "name": "ohos.permission.VIBRATE"
+      },
+      {
+        // 长时任务（continuousTask）：VPN 运行期间让主进程不被常规后台策略
+        // 回收。BowelKeepAlive 申请 MODE_TASK_KEEPING，断开即释放。
+        "name": "ohos.permission.KEEP_BACKGROUND_RUNNING"
+      },
+      {
+        // 非 PC/2-in-1 设备的计算任务需要签名 Profile 授予此 ACL。
+        // 缺它时 taskKeeping 申请会被拒绝，VPN 进程只能靠普通后台存活。
+        "name": "ohos.permission.KEEP_BACKGROUND_RUNNING_SYSTEM"
+      }
+    ]
+  }
+}

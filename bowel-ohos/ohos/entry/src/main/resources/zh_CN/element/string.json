@@ -1,0 +1,40 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "模块描述"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "description"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Bowel"
+    },
+    {
+      "name": "TempAbility_desc",
+      "value": "后台保持 VPN 隧道运行"
+    },
+    {
+      "name": "TempAbility_label",
+      "value": "Bowel"
+    },
+    {
+      "name": "form_desc",
+      "value": "后台运行"
+    },
+    {
+      "name": "form_optional_desc",
+      "value": "添加桌面卡片后，卡片才能在上滑关闭应用时接管后台保活。未添加时，VPN 可能随应用关闭。"
+    },
+    {
+      "name": "pasteboard_permission_reason",
+      "value": "读取剪贴板，以便粘贴订阅或节点链接"
+    },
+    {
+      "name": "camera_permission_reason",
+      "value": "扫描订阅或节点二维码"
+    }
+  ]
+}
