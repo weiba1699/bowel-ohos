@@ -1865,7 +1865,7 @@ class AppState extends ChangeNotifier {
       id: p['id'] as String,
       name: name,
       kind: kind,
-      long: count > 20 && enabled,
+      long: count > 0 && enabled,
       nodes: count,
       used: total > 0 ? (used * 100 / total).round().clamp(0, 100) : null,
       usage: total > 0 ? tr('已用 {0} / {1}', '{0} of {1} used', [sizeText(used), sizeText(total)]) : null,

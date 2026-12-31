@@ -2,7 +2,7 @@
 
 Bowel 的鸿蒙（OpenHarmony / HarmonyOS）移植工程：保留 Bowel 的 Flutter UI 与 Go 内核，平台层替换为 ArkTS、NAPI、VPN Extension 与鸿蒙后台保活/桌面卡片。
 
-上游：Bowel / mihomo `v1.19.33` 源码快照（`bowel-ohos/upstream/`），参考 [21stware/bowel](https://github.com/21stware/bowel) 与 [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo)。
+上游：Bowel 源码快照（`bowel-ohos/upstream/`），内置 mihomo 内核 `v1.19.36`（`bowel-ohos/core/go.mod`，`sing-tun v0.4.30`），参考 [21stware/bowel](https://github.com/21stware/bowel) 与 [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo)。
 
 ## 下载与版本
 
@@ -14,8 +14,8 @@ Bowel 的鸿蒙（OpenHarmony / HarmonyOS）移植工程：保留 Bowel 的 Flut
 
 - `bowel-ohos/`：A 线鸿蒙工程
   - `lib/`：Dart/Flutter UI、状态与平台桥接
-  - `core/`：Go c-shared 入口与 bridge（产物 `libbowel.so`）
-  - `upstream/`：Bowel / mihomo Go 内核源码快照
+  - `core/`：Go c-shared 入口与 bridge（产物 `libbowel.so`，依赖 mihomo v1.19.36）
+  - `upstream/`：Bowel 源码快照
   - `ohos/`：ArkTS 宿主、NAPI、VPN Extension、卡片与 HAP 工程
   - `scripts/`：内核/HAP 构建脚本与 ArkTS/隐私检查脚本
   - `test/`：Flutter 测试
@@ -24,8 +24,9 @@ Bowel 的鸿蒙（OpenHarmony / HarmonyOS）移植工程：保留 Bowel 的 Flut
 
 ## 当前功能
 
+- 内置 mihomo `v1.19.36` / `sing-tun v0.4.30` 内核
 - 订阅与配置管理，订阅 UA 可在“设置 → 通用 → 订阅 UA”中自定义
-- 订阅测速覆盖长、短节点列表，启用且有节点的订阅均有测速入口
+- 订阅测速覆盖长、短节点列表，启用且有节点的订阅统一使用分组列表与“搜索节点 / 测速”栏
 - 应用分流列表显示应用名称，支持自定义显示名（不触发 VPN 重连）
 - 导入配置 / 机场路由组支持分组测速，结果回填组成员延迟
 - 鸿蒙 VPN Extension、桌面卡片接管、长时任务保活与诊断日志

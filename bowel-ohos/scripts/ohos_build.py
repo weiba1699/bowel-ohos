@@ -100,7 +100,7 @@ def controller_modfile(go, module, work):
     source = Path(dep['Dir'])
     relative = Path('hub/route/server.go')
     original = (source / relative).read_bytes()
-    if dep['Version'] != 'v1.19.33' or hashlib.sha256(original).hexdigest() != '01724bd82002cf80b85448ef664ca53a7cb82f529ccf2b7f4a6383282768d256':
+    if dep['Version'] != 'v1.19.36' or hashlib.sha256(original).hexdigest() != '01724bd82002cf80b85448ef664ca53a7cb82f529ccf2b7f4a6383282768d256':
         raise RuntimeError('unexpected mihomo controller version or source')
     target = work / 'mihomo'
     shutil.copytree(source, target, copy_function=shutil.copyfile)
@@ -180,7 +180,7 @@ def _patch_tun(go, module, work, mihomo):
     """Only the private OHOS build uses a platform-supplied, cancellable TUN."""
     name = 'github.com/metacubex/sing-tun'
     dep = json.loads(subprocess.check_output([go, 'mod', 'download', '-json', name], cwd=module))
-    if dep['Version'] != 'v0.4.28':
+    if dep['Version'] != 'v0.4.30':
         raise RuntimeError('unexpected sing-tun version')
     target = work / 'sing-tun'
     shutil.copytree(dep['Dir'], target, copy_function=shutil.copyfile)
@@ -211,7 +211,7 @@ def _patch_tun(go, module, work, mihomo):
     # The VPN extension configures the interface. Its fd need not support
     # Linux TUNGETIFF when neither interface detection nor routing is requested.
     patch(mihomo / 'listener/sing_tun/server.go',
-          '6aec285afd721a40a859dac8b6539c1c481d2c53c7ca33eb10e2f40eb992e7a1', [
+          '4912080479d4b789268e5d07417de78ccf6d2ae61ee7f0ed824147ecb868f2fd', [
         ('if options.FileDescriptor > 0 {',
          'if options.FileDescriptor > 0 && (options.AutoRoute || options.AutoDetectInterface || options.AutoRedirect) {'),
     ])
@@ -219,7 +219,7 @@ def _patch_tun(go, module, work, mihomo):
     # os.NewFile only registers an inherited fd with netpoll if it is already
     # nonblocking. Deadlines belong to that *os.File, never a saved fd number.
     patch(target / 'tun_linux.go',
-          '87a009084fe93fd0f2469650a1171047ed475927aaae19a9d4d4a043a05aaf3f', [
+          'bf30c409d18fbb37a2cd4d1093668a881fe491dac09f2cea745e99918f22c6aa', [
         ('"syscall"', '"syscall"\n\t"time"'),
         ('\t\tnativeTun = &NativeTun{\n\t\t\ttunFd:   options.FileDescriptor,', '''\t\tif err := unix.SetNonblock(options.FileDescriptor, true); err != nil {
             return nil, fmt.Errorf("prepare TUN fd: %w", err)

@@ -288,19 +288,12 @@ void _orderSheet(AppState app, ProviderInfo from) {
 }
 
 Widget _tinyActs(Look l, AppState app, ProviderInfo p, {String? note}) {
-  Widget tiny(String t, BtnKind k, VoidCallback? onTap) => Padding(padding: const EdgeInsets.only(left: 6), child: Btn(t, kind: k, minH: 36, padH: 11, fontSize: 13, onTap: onTap));
+  Widget tiny(String t, BtnKind k, VoidCallback onTap) => Padding(padding: const EdgeInsets.only(left: 6), child: Btn(t, kind: k, minH: 36, padH: 11, fontSize: 13, onTap: onTap));
   return Padding(
     padding: const EdgeInsets.fromLTRB(16, 2, 12, 10),
     child: Row(children: [
       if (note != null) Expanded(child: Line1(note, l.text(12.5, color: l.mute, lh: 18))) else const Spacer(),
       if (p.subscription) tiny(tr('更新', 'Update'), BtnKind.quiet, () => app.updateProvider(p)),
-      // 长列表的测速在顶部固定栏里；短订阅原来只有更新和更多，节点再少也无处测速。
-      if (!p.long && p.enabled && p.nodes > 0)
-        tiny(
-          app.providerTesting ? tr('测速中', 'Testing') : tr('测速', 'Test'),
-          BtnKind.quiet,
-          app.providerTesting ? null : app.testProvider,
-        ),
       tiny(tr('更多', 'More'), BtnKind.quiet, () => _more(app, p)),
     ]),
   );

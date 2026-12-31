@@ -1,4 +1,4 @@
-"""Patch the build's private mihomo v1.19.33 copy, never the Go module cache."""
+"""Patch the build's private mihomo copy, never the Go module cache."""
 
 import hashlib
 from pathlib import Path
@@ -100,7 +100,7 @@ def patch_log_level(target):
     path = root / 'log/log.go'
     original = path.read_bytes()
     if hashlib.sha256(original).hexdigest() != '5ed821bf17536b7a012506baa1fe00550451c81b7f36e291799234ccdd7940df':
-        raise RuntimeError('unexpected mihomo v1.19.33 source: log/log.go')
+        raise RuntimeError('unexpected mihomo source: log/log.go')
     code = original.decode()
     for old, new in [
         ('"os"', '"os"\n\t"sync/atomic"'),
@@ -126,7 +126,7 @@ def patch_groups(target):
         path = root / 'adapter/outboundgroup' / (group.lower() + '.go')
         original = path.read_bytes()
         if hashlib.sha256(original).hexdigest() != digest:
-            raise RuntimeError(f'unexpected mihomo v1.19.33 source: {path.name}')
+            raise RuntimeError(f'unexpected mihomo source: {path.name}')
         edits[path] = _synchronize(original.decode(), group, lookup)
     patch_log_level(root)
     for path, code in edits.items():
